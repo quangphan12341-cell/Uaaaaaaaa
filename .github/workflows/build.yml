@@ -1,0 +1,21 @@
+name: build-akmod-scanner
+on: [workflow_dispatch]
+jobs:
+  dylib:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build arm64 dylib
+        run: |
+          SRC=$(ls ondevice/akmod_scanner.c akmod_scanner.c 2>/dev/null | head -1)
+          echo "using source: $SRC"
+          test -n "$SRC"
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          clang -O2 -arch arm64 -dynamiclib -fno-stack-protector \
+            -isysroot "$SDK" -miphoneos-version-min=12.0 \
+            "$SRC" -o akmod_scanner.dylib
+          lipo -info akmod_scanner.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: akmod-scanner-dylib
+          path: akmod_scanner.dylib
